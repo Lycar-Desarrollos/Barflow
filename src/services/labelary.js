@@ -62,9 +62,13 @@ export function isValidZPL(content) {
 }
 
 /**
- * Generates a unique ID
+ * Generates a unique ID securely
  * @returns {string}
  */
 export function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return `label_${crypto.randomUUID()}`;
+  }
+  // Fallback for older browsers
   return `label_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }

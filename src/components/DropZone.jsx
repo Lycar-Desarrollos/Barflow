@@ -24,15 +24,36 @@ function DropZone({ onFilesSelected, compact = false }) {
       if (files.length === 0) return;
 
       const validExtensions = ['.txt', '.zpl'];
-      const accepted = files.filter((f) => {
+
+      // 2MB size limit to prevent DoS via memory exhaustion
+      const MAX_FILE_SIZE = 2 * 1024 * 1024;
+
+      const accepted = [];
+      const oversized = [];
+
+      files.forEach((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
-        return validExtensions.includes(ext);
+        if (!validExtensions.includes(ext)) return;
+
+        if (f.size > MAX_FILE_SIZE) {
+          oversized.push(f.name);
+        } else {
+          accepted.push(f);
+        }
       });
 
-      if (accepted.length === 0) {
-        toast.error('Archivos no válidos', {
-          description: 'Solo se aceptan archivos .txt y .zpl',
+      if (oversized.length > 0) {
+        toast.error('Archivos demasiado grandes', {
+          description: `Se ignoraron ${oversized.length} archivo(s) por superar el límite de 2MB.`,
         });
+      }
+
+      if (accepted.length === 0) {
+        if (oversized.length === 0) {
+          toast.error('Archivos no válidos', {
+            description: 'Solo se aceptan archivos .txt y .zpl',
+          });
+        }
         return;
       }
 
