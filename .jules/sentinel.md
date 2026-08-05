@@ -1,0 +1,4 @@
+## 2024-05-24 - CSS Injection via localStorage settings
+**Vulnerability:** Arbitrary CSS injection through `localStorage` payload being written directly to a style tag via `styleEl.textContent`. The `settings.size` and `settings.orientation` values weren't validated before being used.
+**Learning:** Even though `localStorage` requires same-origin access, treating it as trusted input is a security flaw. A compromised script (e.g. XSS) or manually tampered localStorage could use this secondary injection vector to add arbitrary CSS that could exfiltrate data, bypass visual checks, or alter page layout.
+**Prevention:** Always sanitize and validate all configuration values, including those originating from client-side storage, before dynamically rendering them inside `<style>` tags or anywhere in the DOM. Use strict whitelists or strict type/format checks (e.g., ensuring sizes are numeric).
