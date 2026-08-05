@@ -195,8 +195,19 @@ function App() {
       styleEl.id = 'print-page-style';
       document.head.appendChild(styleEl);
     }
-    const [w, h] = settings.size.split('x');
-    const orient = settings.orientation === 'landscape' ? `${h}in ${w}in` : `${w}in ${h}in`;
+
+    // Sanitize settings to prevent CSS injection
+    let w = '4', h = '6';
+    if (settings.size && typeof settings.size === 'string') {
+      const parts = settings.size.split('x');
+      if (parts.length === 2 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1]))) {
+        w = parts[0];
+        h = parts[1];
+      }
+    }
+    const safeOrientation = settings.orientation === 'landscape' ? 'landscape' : 'portrait';
+    const orient = safeOrientation === 'landscape' ? `${h}in ${w}in` : `${w}in ${h}in`;
+
     styleEl.textContent = `@media print { @page { size: ${orient}; margin: 0; } }`;
 
     // Create image elements and wait for them to load
