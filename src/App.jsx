@@ -281,7 +281,25 @@ function App() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const readPromises = Array.from(files).map(file => {
+    // Sentinel: Prevent Client-Side DoS by limiting file size to 2MB (2 * 1024 * 1024 bytes)
+    const MAX_FILE_SIZE = 2 * 1024 * 1024;
+    const allFiles = Array.from(files);
+
+    const acceptedFiles = allFiles.filter(f => f.size <= MAX_FILE_SIZE);
+    const tooLarge = allFiles.filter(f => f.size > MAX_FILE_SIZE);
+
+    if (tooLarge.length > 0) {
+      toast.error('Archivo demasiado grande', {
+        description: `Se ignoraron ${tooLarge.length} archivo(s) por superar el límite de 2MB.`,
+      });
+    }
+
+    if (acceptedFiles.length === 0) {
+      e.target.value = '';
+      return;
+    }
+
+    const readPromises = acceptedFiles.map(file => {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve({ name: file.name, content: reader.result });

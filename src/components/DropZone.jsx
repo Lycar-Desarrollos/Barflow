@@ -23,18 +23,33 @@ function DropZone({ onFilesSelected, compact = false }) {
 
       if (files.length === 0) return;
 
+      // Sentinel: Prevent Client-Side DoS by limiting file size to 2MB (2 * 1024 * 1024 bytes)
+      const MAX_FILE_SIZE = 2 * 1024 * 1024;
+
       const validExtensions = ['.txt', '.zpl'];
-      const accepted = files.filter((f) => {
+
+      const acceptedFormat = files.filter((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
         return validExtensions.includes(ext);
       });
 
-      if (accepted.length === 0) {
+      if (acceptedFormat.length === 0) {
         toast.error('Archivos no válidos', {
           description: 'Solo se aceptan archivos .txt y .zpl',
         });
         return;
       }
+
+      const accepted = acceptedFormat.filter(f => f.size <= MAX_FILE_SIZE);
+      const tooLarge = acceptedFormat.filter(f => f.size > MAX_FILE_SIZE);
+
+      if (tooLarge.length > 0) {
+        toast.error('Archivo demasiado grande', {
+          description: `Se ignoraron ${tooLarge.length} archivo(s) por superar el límite de 2MB.`,
+        });
+      }
+
+      if (accepted.length === 0) return;
 
       try {
         const results = await Promise.all(accepted.map(readFile));
