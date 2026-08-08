@@ -62,9 +62,21 @@ export function isValidZPL(content) {
 }
 
 /**
- * Generates a unique ID
+ * Generates a unique ID using secure random generation
  * @returns {string}
  */
 export function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return `label_${Date.now()}_${crypto.randomUUID().split('-')[0]}`;
+  }
+
+  // Secure fallback if randomUUID is not available
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    return `label_${Date.now()}_${array[0].toString(36)}`;
+  }
+
+  // Last resort fallback (should rarely happen in modern browsers)
   return `label_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
