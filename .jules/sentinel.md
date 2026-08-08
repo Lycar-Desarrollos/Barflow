@@ -1,0 +1,4 @@
+## 2024-03-24 - [Insecure Random Number Generation for IDs]
+**Vulnerability:** Weak random number generation using `Math.random().toString(36)` in `generateId()` inside `src/services/labelary.js` could lead to predictable IDs and potential collision/security issues. Also found known CVEs in `nanoid` and `postcss` dependencies (fixed via `npm audit fix`).
+**Learning:** `Math.random()` is not cryptographically secure and should not be used for sensitive or unique ID generation.
+**Prevention:** Always use the Web Crypto API (`crypto.randomUUID()` or `crypto.getRandomValues()`) for generating secure random values or unique identifiers.
