@@ -30,7 +30,7 @@ export default function LabelCard({
   onDelete,
   onRetry,
 }) {
-  const { id, name, content, imageUrl, status } = label;
+  const { id, name, imageUrl, status } = label;
 
   return (
     <motion.div

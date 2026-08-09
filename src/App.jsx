@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Toaster, toast } from 'sonner';
 import { AnimatePresence } from 'framer-motion';
 import Header from './components/Header';
@@ -63,6 +63,11 @@ function App() {
     let newLabels = [];
     let invalidCount = 0;
 
+    // Security: Limit max labels to prevent browser crash / DoS
+    const MAX_LABELS = 100;
+    let labelCount = labels.length;
+    let limitReached = false;
+
     for (const file of files) {
       if (!isValidZPL(file.content)) {
         invalidCount++;
@@ -72,6 +77,11 @@ function App() {
       const zplBlocks = splitZPLLabels(file.content);
       
       zplBlocks.forEach((zpl, index) => {
+        if (labelCount >= MAX_LABELS) {
+            limitReached = true;
+            return;
+        }
+        labelCount++;
         const id = generateId();
         const name = zplBlocks.length > 1
           ? `${file.name} (${index + 1}/${zplBlocks.length})`
@@ -94,6 +104,12 @@ function App() {
       });
     }
 
+    if (limitReached) {
+        toast.error('Límite de etiquetas alcanzado', {
+            description: `Se ha alcanzado el límite máximo de ${MAX_LABELS} etiquetas para prevenir problemas de rendimiento.`,
+        });
+    }
+
     if (newLabels.length > 0) {
       setLabels(prev => [...prev, ...newLabels]);
       
@@ -113,7 +129,7 @@ function App() {
         renderLabel(label.id, label.content);
       });
     }
-  }, [renderLabel]);
+  }, [renderLabel, labels.length]);
 
   // --- Selection ---
   const handleToggleSelect = useCallback((id) => {

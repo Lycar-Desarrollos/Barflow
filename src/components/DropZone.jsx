@@ -23,6 +23,17 @@ function DropZone({ onFilesSelected, compact = false }) {
 
       if (files.length === 0) return;
 
+      // Limit file size to 2MB to prevent memory exhaustion (DoS risk)
+      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+      const oversizedFiles = files.filter((f) => f.size > MAX_FILE_SIZE);
+
+      if (oversizedFiles.length > 0) {
+        toast.error('Archivo demasiado grande', {
+          description: 'El tamaño máximo permitido es de 2MB por archivo.',
+        });
+        return;
+      }
+
       const validExtensions = ['.txt', '.zpl'];
       const accepted = files.filter((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
