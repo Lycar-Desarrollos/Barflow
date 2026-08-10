@@ -19,20 +19,50 @@ function DropZone({ onFilesSelected, compact = false }) {
 
   const processFiles = useCallback(
     async (fileList) => {
-      const files = Array.from(fileList);
+      // Security: Limit number of files to prevent DoS (memory exhaustion)
+      const MAX_FILES = 50;
+      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+
+      const files = Array.from(fileList).slice(0, MAX_FILES);
 
       if (files.length === 0) return;
 
+      if (fileList.length > MAX_FILES) {
+        toast.error(`Demasiados archivos. Se limitó a ${MAX_FILES} archivos para proteger el rendimiento.`);
+      }
+
       const validExtensions = ['.txt', '.zpl'];
-      const accepted = files.filter((f) => {
+
+      const accepted = [];
+      const oversized = [];
+
+      files.forEach((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
-        return validExtensions.includes(ext);
+        if (!validExtensions.includes(ext)) {
+          return;
+        }
+
+        // Security: Validate file size before reading into memory
+        if (f.size > MAX_FILE_SIZE) {
+          oversized.push(f.name);
+        } else {
+          accepted.push(f);
+        }
       });
 
-      if (accepted.length === 0) {
-        toast.error('Archivos no válidos', {
-          description: 'Solo se aceptan archivos .txt y .zpl',
+      if (oversized.length > 0) {
+        const truncatedList = oversized.slice(0, 3).join(', ') + (oversized.length > 3 ? '...' : '');
+        toast.error('Archivos demasiado grandes', {
+          description: `El límite es 2MB. Omitidos: ${truncatedList}`,
         });
+      }
+
+      if (accepted.length === 0) {
+        if (oversized.length === 0) {
+          toast.error('Archivos no válidos', {
+            description: 'Solo se aceptan archivos .txt y .zpl',
+          });
+        }
         return;
       }
 
@@ -51,10 +81,12 @@ function DropZone({ onFilesSelected, compact = false }) {
         });
 
         if (invalid.length > 0) {
+          // Truncate list to prevent excessive UI rendering
+          const truncatedList = invalid.slice(0, 3).join(', ') + (invalid.length > 3 ? ` y ${invalid.length - 3} más` : '');
           toast.error(
             `${invalid.length} archivo${invalid.length > 1 ? 's' : ''} sin formato ZPL`,
             {
-              description: invalid.join(', '),
+              description: truncatedList,
             },
           );
         }
