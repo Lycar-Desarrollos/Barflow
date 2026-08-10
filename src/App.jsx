@@ -281,7 +281,49 @@ function App() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const readPromises = Array.from(files).map(file => {
+    // Security: Validate file count, size, and extension to prevent DoS
+    const MAX_FILES = 50;
+    const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+    const validExtensions = ['.txt', '.zpl'];
+
+    const fileList = Array.from(files);
+
+    if (fileList.length > MAX_FILES) {
+      toast.error(`Demasiados archivos. Se limitó a ${MAX_FILES} archivos para proteger el rendimiento.`);
+    }
+
+    const acceptedFiles = [];
+    const oversizedFiles = [];
+
+    fileList.slice(0, MAX_FILES).forEach(file => {
+      const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+      if (!validExtensions.includes(ext)) return;
+
+      if (file.size > MAX_FILE_SIZE) {
+        oversizedFiles.push(file.name);
+      } else {
+        acceptedFiles.push(file);
+      }
+    });
+
+    if (oversizedFiles.length > 0) {
+      const truncatedList = oversizedFiles.slice(0, 3).join(', ') + (oversizedFiles.length > 3 ? '...' : '');
+      toast.error('Archivos demasiado grandes', {
+        description: `El límite es 2MB. Omitidos: ${truncatedList}`,
+      });
+    }
+
+    if (acceptedFiles.length === 0) {
+      if (oversizedFiles.length === 0) {
+        toast.error('Archivos no válidos', {
+          description: 'Solo se aceptan archivos .txt y .zpl',
+        });
+      }
+      e.target.value = '';
+      return;
+    }
+
+    const readPromises = acceptedFiles.map(file => {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve({ name: file.name, content: reader.result });
