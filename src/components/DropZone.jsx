@@ -24,20 +24,33 @@ function DropZone({ onFilesSelected, compact = false }) {
       if (files.length === 0) return;
 
       const validExtensions = ['.txt', '.zpl'];
+      // 🛡️ Security: Limit file size to prevent DoS via memory exhaustion
+      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+
       const accepted = files.filter((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
         return validExtensions.includes(ext);
       });
 
-      if (accepted.length === 0) {
-        toast.error('Archivos no válidos', {
-          description: 'Solo se aceptan archivos .txt y .zpl',
+      const withinSizeLimit = accepted.filter((f) => f.size <= MAX_FILE_SIZE);
+
+      if (withinSizeLimit.length < accepted.length) {
+        toast.error('Archivos demasiado grandes', {
+          description: 'Se ignoraron archivos mayores a 2MB',
         });
+      }
+
+      if (withinSizeLimit.length === 0) {
+        if (accepted.length === 0) {
+          toast.error('Archivos no válidos', {
+            description: 'Solo se aceptan archivos .txt y .zpl',
+          });
+        }
         return;
       }
 
       try {
-        const results = await Promise.all(accepted.map(readFile));
+        const results = await Promise.all(withinSizeLimit.map(readFile));
 
         const valid = [];
         const invalid = [];
