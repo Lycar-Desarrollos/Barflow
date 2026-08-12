@@ -23,7 +23,20 @@ function App() {
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('barflow_settings');
-      return saved ? JSON.parse(saved) : DEFAULT_SETTINGS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Security: Validate values to prevent CSS Injection / Path traversal
+        const validSizes = ['4x6', '4x4', '4x3'];
+        const validDpis = ['6', '8', '12', '24'];
+        const validOrientations = ['portrait', 'landscape'];
+
+        return {
+          size: validSizes.includes(parsed.size) ? parsed.size : DEFAULT_SETTINGS.size,
+          dpi: validDpis.includes(parsed.dpi) ? parsed.dpi : DEFAULT_SETTINGS.dpi,
+          orientation: validOrientations.includes(parsed.orientation) ? parsed.orientation : DEFAULT_SETTINGS.orientation,
+        };
+      }
+      return DEFAULT_SETTINGS;
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -281,7 +294,21 @@ function App() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const readPromises = Array.from(files).map(file => {
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    const validFiles = Array.from(files).filter(f => f.size <= MAX_FILE_SIZE);
+
+    if (validFiles.length < files.length) {
+      toast.error('Archivo(s) demasiado grande(s)', {
+        description: 'El tamaño máximo permitido es 5MB por archivo.',
+      });
+    }
+
+    if (validFiles.length === 0) {
+       e.target.value = '';
+       return;
+    }
+
+    const readPromises = validFiles.map(file => {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve({ name: file.name, content: reader.result });
