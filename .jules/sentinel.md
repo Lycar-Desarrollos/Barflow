@@ -1,0 +1,4 @@
+## 2026-08-13 - Missing API Timeout & Weak Random Number Generation
+**Vulnerability:** The Labelary API fetch call lacked a timeout, and `generateId()` used `Math.random()` for ID generation.
+**Learning:** External API calls without timeouts can lead to client-side resource exhaustion if the API hangs. `Math.random()` is not cryptographically secure, which could lead to predictable IDs, especially when generating many labels.
+**Prevention:** Always use `AbortController` and `setTimeout` for external `fetch` calls. Use `crypto.randomUUID()` or `crypto.getRandomValues()` for generating unique IDs instead of `Math.random()`.
