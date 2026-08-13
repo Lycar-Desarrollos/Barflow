@@ -14,14 +14,28 @@ export async function renderZPL(zplContent, settings = {}) {
 
   const url = `${LABELARY_BASE}/${dpi}dpmm/labels/${width}x${height}/0/`;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Accept': 'image/png',
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: zplContent,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Accept': 'image/png',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: zplContent,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Labelary API error: Request timed out');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     throw new Error(`Labelary API error: ${response.status} ${response.statusText}`);
@@ -66,5 +80,17 @@ export function isValidZPL(content) {
  * @returns {string}
  */
 export function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return `label_${Date.now()}_${crypto.randomUUID()}`;
+  }
+
+  // Fallback for environments without crypto.randomUUID (e.g. older browsers without secure context)
+  const array = new Uint32Array(2);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(array);
+    return `label_${Date.now()}_${array[0].toString(36)}${array[1].toString(36)}`;
+  }
+
+  // Ultimate fallback (insecure but prevents breaking completely if somehow nothing else works)
   return `label_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
