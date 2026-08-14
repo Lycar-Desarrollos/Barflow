@@ -1,0 +1,4 @@
+## 2026-08-14 - Fix missing input length limits in File Uploads (DoS risk)
+**Vulnerability:** The application was calling `FileReader.readAsText()` on uploaded files without validating their size. This missing input length limit could lead to memory exhaustion and browser crashes (Denial of Service) when users upload excessively large files.
+**Learning:** Security validation must happen at the very boundaries of the application, before any expensive operations (like loading an entire file into memory) occur. In this case, size validation was missing in both `DropZone.jsx` (drag/drop) and `App.jsx` (hidden input).
+**Prevention:** Always implement early size validation (`file.size`) on the client side before calling file reading APIs, and ensure limits are enforced consistently across all file input vectors.
