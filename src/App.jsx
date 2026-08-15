@@ -23,8 +23,29 @@ function App() {
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('barflow_settings');
-      return saved ? JSON.parse(saved) : DEFAULT_SETTINGS;
+      if (!saved) return DEFAULT_SETTINGS;
+
+      const parsed = JSON.parse(saved);
+
+      // 🛡️ SECURITY: Validate deserialized data to prevent crashes or CSS injection
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        typeof parsed.size !== 'string' ||
+        !parsed.size.includes('x') ||
+        typeof parsed.dpi !== 'string' ||
+        typeof parsed.orientation !== 'string'
+      ) {
+        throw new Error('Invalid settings format');
+      }
+
+      return {
+        size: parsed.size,
+        dpi: parsed.dpi,
+        orientation: parsed.orientation,
+      };
     } catch {
+      // Fail securely - fallback to defaults without exposing error details
       return DEFAULT_SETTINGS;
     }
   });
