@@ -24,6 +24,9 @@ function DropZone({ onFilesSelected, compact = false }) {
       if (files.length === 0) return;
 
       const validExtensions = ['.txt', '.zpl'];
+      // 🛡️ SECURITY: Prevent Denial of Service (DoS) from large file uploads
+      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB limit (ZPL files are typically < 100KB)
+
       const accepted = files.filter((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
         return validExtensions.includes(ext);
@@ -36,8 +39,17 @@ function DropZone({ onFilesSelected, compact = false }) {
         return;
       }
 
+      const sizeValid = accepted.filter(f => f.size <= MAX_FILE_SIZE);
+      if (sizeValid.length < accepted.length) {
+        toast.error('Archivo demasiado grande', {
+          description: 'El tamaño máximo permitido es 2MB por archivo',
+        });
+      }
+
+      if (sizeValid.length === 0) return;
+
       try {
-        const results = await Promise.all(accepted.map(readFile));
+        const results = await Promise.all(sizeValid.map(readFile));
 
         const valid = [];
         const invalid = [];
