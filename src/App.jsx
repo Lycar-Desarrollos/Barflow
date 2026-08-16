@@ -281,7 +281,30 @@ function App() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const readPromises = Array.from(files).map(file => {
+    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB limit
+    const accepted = [];
+    const oversized = [];
+
+    Array.from(files).forEach(f => {
+      if (f.size <= MAX_FILE_SIZE) {
+        accepted.push(f);
+      } else {
+        oversized.push(f.name);
+      }
+    });
+
+    if (oversized.length > 0) {
+      toast.error('Archivo demasiado grande', {
+        description: `Se ignoraron ${oversized.length} archivo(s) por superar el límite de 10MB`,
+      });
+    }
+
+    if (accepted.length === 0) {
+      e.target.value = '';
+      return;
+    }
+
+    const readPromises = accepted.map(file => {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve({ name: file.name, content: reader.result });
