@@ -23,16 +23,27 @@ function DropZone({ onFilesSelected, compact = false }) {
 
       if (files.length === 0) return;
 
+      // Security enhancement: Mitigate Client-Side DoS by restricting file size to 2MB
+      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
       const validExtensions = ['.txt', '.zpl'];
       const accepted = files.filter((f) => {
         const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
-        return validExtensions.includes(ext);
+        if (!validExtensions.includes(ext)) return false;
+
+        if (f.size > MAX_FILE_SIZE) {
+          toast.error(`El archivo ${f.name} es demasiado grande (máx 2MB)`);
+          return false;
+        }
+
+        return true;
       });
 
       if (accepted.length === 0) {
-        toast.error('Archivos no válidos', {
-          description: 'Solo se aceptan archivos .txt y .zpl',
-        });
+        if (files.some(f => !validExtensions.includes(f.name.slice(f.name.lastIndexOf('.')).toLowerCase()))) {
+          toast.error('Archivos no válidos', {
+            description: 'Solo se aceptan archivos .txt y .zpl',
+          });
+        }
         return;
       }
 
