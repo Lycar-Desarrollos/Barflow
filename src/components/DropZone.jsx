@@ -36,6 +36,15 @@ function DropZone({ onFilesSelected, compact = false }) {
         return;
       }
 
+      const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+      const oversized = accepted.filter((f) => f.size > MAX_FILE_SIZE);
+      if (oversized.length > 0) {
+        toast.error('Archivos demasiado grandes', {
+          description: 'El tamaño máximo permitido es 5MB por archivo.',
+        });
+        return;
+      }
+
       try {
         const results = await Promise.all(accepted.map(readFile));
 
