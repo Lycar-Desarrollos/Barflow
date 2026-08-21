@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Toaster, toast } from 'sonner';
 import { AnimatePresence } from 'framer-motion';
 import Header from './components/Header';
@@ -281,7 +281,31 @@ function App() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const readPromises = Array.from(files).map(file => {
+    // 🛡️ Security: Limit file size to prevent browser memory exhaustion (DoS)
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    const accepted = [];
+    const tooLarge = [];
+
+    Array.from(files).forEach((f) => {
+      if (f.size > MAX_FILE_SIZE) {
+        tooLarge.push(f.name);
+      } else {
+        accepted.push(f);
+      }
+    });
+
+    if (tooLarge.length > 0) {
+      toast.error('Archivos demasiado grandes', {
+        description: `El tamaño máximo es 5MB. Archivos ignorados: ${tooLarge.join(', ')}`,
+      });
+    }
+
+    if (accepted.length === 0) {
+       e.target.value = '';
+       return;
+    }
+
+    const readPromises = accepted.map(file => {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve({ name: file.name, content: reader.result });

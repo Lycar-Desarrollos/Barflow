@@ -3,7 +3,6 @@ import { Plus, CheckSquare, Square, Trash2, Printer } from 'lucide-react';
 
 export default function ActionBar({
   selectedCount,
-  totalLabels,
   allSelected,
   onAddMore,
   onSelectAll,
